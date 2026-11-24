@@ -1,0 +1,7 @@
+function.zip
+*.zip
+__pycache__/
+*.pyc
+.venv/
+.env
+.aws/
