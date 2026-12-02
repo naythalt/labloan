@@ -2,28 +2,82 @@
 loan-service - microservice pencatatan peminjaman alat lab (Track B: EC2 + Docker + ECR)
 
 Endpoint CRUD:
-    POST   /loans            -> catat peminjaman baru
+    POST   /loans            -> catat peminjaman baru (cek alat ke item-service dulu)
+    GET    /loans            -> daftar peminjaman (filter opsional ?status= & ?itemId=)
     GET    /loans/<loan_id>  -> lihat detail peminjaman
     PUT    /loans/<loan_id>  -> ubah data (mis. status RETURNED)
     DELETE /loans/<loan_id>  -> hapus catatan
-    GET    /health           -> cek service hidup (untuk bukti konektivitas)
+    GET    /health           -> cek service hidup + status koneksi ke item-service
+
+Integrasi: sebelum peminjaman dicatat, loan-service memanggil
+GET {ITEM_SERVICE_URL}/items/<itemId> untuk memastikan alat ada, kondisinya GOOD,
+dan stok masih cukup (totalQuantity dikurangi peminjaman yang masih BORROWED).
+Kalau item-service mati, POST/PUT yang butuh cek alat dibalas 503, sedangkan
+GET tetap jalan (graceful degradation).
 
 Data disimpan di SQLite (file di Docker volume, default /data/loans.db).
 """
 
+import json
+import logging
 import os
 import sqlite3
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 import uuid
 from datetime import date, datetime, timezone
 
 from flask import Flask, g, jsonify, request
 
+SERVICE = "loan-service"
 DB_PATH = os.environ.get("DB_PATH", "/data/loans.db")
-REQUIRED_FIELDS = ["itemName", "borrowerName", "borrowerNim", "loanDate", "dueDate"]
+ITEM_SERVICE_URL = os.environ.get("ITEM_SERVICE_URL", "http://item-service:8081").rstrip("/")
+ITEM_SERVICE_TIMEOUT = float(os.environ.get("ITEM_SERVICE_TIMEOUT", "2"))
+
+REQUIRED_FIELDS = ["itemId", "borrowerName", "borrowerNim", "loanDate", "dueDate"]
 UPDATABLE_FIELDS = REQUIRED_FIELDS + ["status"]
 VALID_STATUS = {"BORROWED", "RETURNED"}
+COLUMNS = ["loanId", "itemId", "itemName", "borrowerName", "borrowerNim",
+           "loanDate", "dueDate", "status", "createdAt", "updatedAt"]
 
 app = Flask(__name__)
+
+# ---------- logging (1 baris JSON per request, ke stdout -> `docker logs`) ----------
+
+log = logging.getLogger(SERVICE)
+log.setLevel(logging.INFO)
+_handler = logging.StreamHandler(sys.stdout)
+_handler.setFormatter(logging.Formatter("%(message)s"))
+log.addHandler(_handler)
+log.propagate = False
+
+
+def log_event(level, event, **fields):
+    record = {"time": now_iso(), "service": SERVICE, "level": level, "event": event, **fields}
+    log.info(json.dumps(record))
+
+
+@app.before_request
+def _start_timer():
+    g.start = time.perf_counter()
+
+
+@app.after_request
+def _log_request(response):
+    duration_ms = round((time.perf_counter() - g.get("start", time.perf_counter())) * 1000, 1)
+    log_event(
+        "ERROR" if response.status_code >= 500 else "INFO",
+        "request",
+        method=request.method,
+        path=request.path,
+        status=response.status_code,
+        durationMs=duration_ms,
+        remoteAddr=request.headers.get("X-Forwarded-For", request.remote_addr),
+    )
+    return response
 
 
 # ---------- database ----------
@@ -56,15 +110,85 @@ def init_db():
                 dueDate      TEXT NOT NULL,
                 status       TEXT NOT NULL DEFAULT 'BORROWED',
                 createdAt    TEXT NOT NULL,
-                updatedAt    TEXT NOT NULL
+                updatedAt    TEXT NOT NULL,
+                itemId       TEXT
             )
             """
         )
+        # Migrasi dari v1: tabel lama belum punya kolom itemId.
+        cols = {row[1] for row in db.execute("PRAGMA table_info(loans)")}
+        if "itemId" not in cols:
+            db.execute("ALTER TABLE loans ADD COLUMN itemId TEXT")
+
+
+def to_dict(row):
+    return {c: row[c] for c in COLUMNS}
 
 
 def find_loan(loan_id):
     row = get_db().execute("SELECT * FROM loans WHERE loanId = ?", (loan_id,)).fetchone()
-    return dict(row) if row else None
+    return to_dict(row) if row else None
+
+
+def active_loans(item_id, exclude_loan_id=None):
+    row = get_db().execute(
+        "SELECT COUNT(*) FROM loans WHERE itemId = ? AND status = 'BORROWED' AND loanId != ?",
+        (item_id, exclude_loan_id or ""),
+    ).fetchone()
+    return row[0]
+
+
+# ---------- integrasi dengan item-service ----------
+
+class ItemServiceDown(Exception):
+    """item-service tidak bisa dihubungi (mati, timeout, atau error 5xx)."""
+
+
+class LoanConflict(Exception):
+    """Alat tidak bisa dipinjam (rusak atau stok habis)."""
+
+
+def fetch_item(item_id):
+    """Ambil data alat dari item-service. Return dict, atau None kalau 404."""
+    url = f"{ITEM_SERVICE_URL}/items/{urllib.parse.quote(str(item_id), safe='')}"
+    started = time.perf_counter()
+    try:
+        with urllib.request.urlopen(url, timeout=ITEM_SERVICE_TIMEOUT) as resp:
+            item = json.loads(resp.read())
+        log_event("INFO", "item_service_call", url=url, status=200,
+                  durationMs=round((time.perf_counter() - started) * 1000, 1))
+        return item
+    except urllib.error.HTTPError as err:
+        log_event("INFO" if err.code == 404 else "ERROR", "item_service_call", url=url, status=err.code)
+        if err.code == 404:
+            return None
+        raise ItemServiceDown(f"item-service membalas HTTP {err.code}")
+    except (urllib.error.URLError, TimeoutError, OSError) as err:
+        log_event("ERROR", "item_service_unreachable", url=url, error=str(err))
+        raise ItemServiceDown("item-service tidak bisa dihubungi")
+
+
+def check_item_available(item_id, exclude_loan_id=None):
+    """Pastikan alat ada, kondisinya GOOD, dan stoknya cukup. Return data alat."""
+    item = fetch_item(item_id)
+    if item is None:
+        raise ValueError(f"itemId {item_id} tidak ada di item-service")
+    if item.get("condition") != "GOOD":
+        raise LoanConflict(f"Alat {item['name']} berkondisi {item.get('condition')}, tidak bisa dipinjam")
+    borrowed = active_loans(item_id, exclude_loan_id)
+    if borrowed >= int(item.get("totalQuantity", 0)):
+        raise LoanConflict(
+            f"Stok {item['name']} habis ({borrowed} dari {item['totalQuantity']} sedang dipinjam)"
+        )
+    return item
+
+
+def item_service_status():
+    try:
+        with urllib.request.urlopen(f"{ITEM_SERVICE_URL}/health", timeout=ITEM_SERVICE_TIMEOUT):
+            return "ok"
+    except Exception:  # noqa: BLE001 - apa pun errornya, artinya dependency tidak sehat
+        return "unreachable"
 
 
 # ---------- helpers ----------
@@ -81,20 +205,22 @@ def not_found(loan_id):
     return jsonify({"message": f"Loan {loan_id} tidak ditemukan"}), 404
 
 
-def validate(data, partial=False):
-    if not partial:
-        missing = [f for f in REQUIRED_FIELDS if not str(data.get(f, "")).strip()]
-        if missing:
-            raise ValueError(f"Field wajib belum diisi: {', '.join(missing)}")
+def unavailable(message):
+    return jsonify({"message": f"{message}. Coba lagi nanti."}), 503
+
+
+def validate(data):
+    missing = [f for f in REQUIRED_FIELDS if not str(data.get(f) or "").strip()]
+    if missing:
+        raise ValueError(f"Field wajib belum diisi: {', '.join(missing)}")
     for field in ("loanDate", "dueDate"):
-        if field in data:
-            try:
-                date.fromisoformat(str(data[field]))
-            except ValueError:
-                raise ValueError(f"{field} harus berformat YYYY-MM-DD")
-    if "loanDate" in data and "dueDate" in data and str(data["dueDate"]) < str(data["loanDate"]):
+        try:
+            date.fromisoformat(str(data[field]))
+        except ValueError:
+            raise ValueError(f"{field} harus berformat YYYY-MM-DD")
+    if str(data["dueDate"]) < str(data["loanDate"]):
         raise ValueError("dueDate tidak boleh sebelum loanDate")
-    if "status" in data and data["status"] not in VALID_STATUS:
+    if data.get("status", "BORROWED") not in VALID_STATUS:
         raise ValueError(f"status harus salah satu dari: {', '.join(sorted(VALID_STATUS))}")
 
 
@@ -105,42 +231,87 @@ def json_body():
     return data
 
 
+def save(loan, insert):
+    db = get_db()
+    if insert:
+        db.execute(
+            "INSERT INTO loans (loanId, itemId, itemName, borrowerName, borrowerNim, loanDate,"
+            " dueDate, status, createdAt, updatedAt) VALUES (:loanId, :itemId, :itemName,"
+            " :borrowerName, :borrowerNim, :loanDate, :dueDate, :status, :createdAt, :updatedAt)",
+            loan,
+        )
+    else:
+        db.execute(
+            "UPDATE loans SET itemId=:itemId, itemName=:itemName, borrowerName=:borrowerName,"
+            " borrowerNim=:borrowerNim, loanDate=:loanDate, dueDate=:dueDate, status=:status,"
+            " updatedAt=:updatedAt WHERE loanId=:loanId",
+            loan,
+        )
+    db.commit()
+
+
 # ---------- routes ----------
 
 @app.get("/health")
 def health():
-    return jsonify({"service": "loan-service", "status": "ok"})
+    get_db().execute("SELECT 1")
+    return jsonify({
+        "service": SERVICE,
+        "status": "ok",
+        "dependencies": {"item-service": item_service_status()},
+    })
+
+
+@app.get("/loans")
+def list_loans():
+    query, params = "SELECT * FROM loans", []
+    filters = []
+    status = request.args.get("status")
+    if status:
+        if status not in VALID_STATUS:
+            return bad_request(f"status harus salah satu dari: {', '.join(sorted(VALID_STATUS))}")
+        filters.append("status = ?")
+        params.append(status)
+    if request.args.get("itemId"):
+        filters.append("itemId = ?")
+        params.append(request.args["itemId"])
+    if filters:
+        query += " WHERE " + " AND ".join(filters)
+    rows = get_db().execute(query + " ORDER BY createdAt DESC", params).fetchall()
+    return jsonify([to_dict(r) for r in rows]), 200
 
 
 @app.post("/loans")
 def create_loan():
     try:
         data = json_body()
+        data.setdefault("status", "BORROWED")
         validate(data)
-        status = data.get("status", "BORROWED")
-        validate({"status": status}, partial=True)
+        item = check_item_available(data["itemId"]) if data["status"] == "BORROWED" else fetch_item(data["itemId"])
+        if item is None:
+            raise ValueError(f"itemId {data['itemId']} tidak ada di item-service")
     except ValueError as err:
         return bad_request(str(err))
+    except LoanConflict as err:
+        return jsonify({"message": str(err)}), 409
+    except ItemServiceDown as err:
+        return unavailable(str(err))
 
     ts = now_iso()
     loan = {
         "loanId": str(uuid.uuid4()),
-        "itemName": str(data["itemName"]).strip(),
+        "itemId": str(data["itemId"]),
+        "itemName": item["name"],
         "borrowerName": str(data["borrowerName"]).strip(),
         "borrowerNim": str(data["borrowerNim"]).strip(),
         "loanDate": str(data["loanDate"]),
         "dueDate": str(data["dueDate"]),
-        "status": status,
+        "status": data["status"],
         "createdAt": ts,
         "updatedAt": ts,
     }
-    db = get_db()
-    db.execute(
-        "INSERT INTO loans VALUES (:loanId, :itemName, :borrowerName, :borrowerNim,"
-        " :loanDate, :dueDate, :status, :createdAt, :updatedAt)",
-        loan,
-    )
-    db.commit()
+    save(loan, insert=True)
+    log_event("INFO", "loan_created", loanId=loan["loanId"], itemId=loan["itemId"])
     return jsonify(loan), 201
 
 
@@ -161,19 +332,34 @@ def update_loan(loan_id):
         if not fields:
             raise ValueError(f"Tidak ada field yang bisa diubah. Pilihan: {', '.join(UPDATABLE_FIELDS)}")
         merged = {**loan, **fields}
-        validate(merged)
+        if not merged.get("itemId"):
+            # Data lama dari v1 belum punya itemId; boleh diubah tanpa cek alat.
+            missing = [f for f in REQUIRED_FIELDS if f != "itemId" and not str(merged.get(f) or "").strip()]
+            if missing:
+                raise ValueError(f"Field wajib belum diisi: {', '.join(missing)}")
+            validate({**merged, "itemId": "legacy"})
+        else:
+            validate(merged)
+            item_changed = merged["itemId"] != loan["itemId"]
+            reborrowed = merged["status"] == "BORROWED" and loan["status"] != "BORROWED"
+            if merged["status"] == "BORROWED" and (item_changed or reborrowed):
+                merged["itemName"] = check_item_available(merged["itemId"], exclude_loan_id=loan_id)["name"]
+            elif item_changed:
+                item = fetch_item(merged["itemId"])
+                if item is None:
+                    raise ValueError(f"itemId {merged['itemId']} tidak ada di item-service")
+                merged["itemName"] = item["name"]
     except ValueError as err:
         return bad_request(str(err))
+    except LoanConflict as err:
+        return jsonify({"message": str(err)}), 409
+    except ItemServiceDown as err:
+        return unavailable(str(err))
 
     merged["updatedAt"] = now_iso()
-    db = get_db()
-    db.execute(
-        "UPDATE loans SET itemName=:itemName, borrowerName=:borrowerName, borrowerNim=:borrowerNim,"
-        " loanDate=:loanDate, dueDate=:dueDate, status=:status, updatedAt=:updatedAt"
-        " WHERE loanId=:loanId",
-        merged,
-    )
-    db.commit()
+    save(merged, insert=False)
+    if merged["status"] != loan["status"]:
+        log_event("INFO", "loan_status_changed", loanId=loan_id, status=merged["status"])
     return jsonify(merged), 200
 
 
@@ -184,6 +370,7 @@ def delete_loan(loan_id):
     db.commit()
     if cur.rowcount == 0:
         return not_found(loan_id)
+    log_event("INFO", "loan_deleted", loanId=loan_id)
     return "", 204
 
 
