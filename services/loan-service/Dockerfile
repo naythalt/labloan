@@ -6,6 +6,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app.py .
+COPY static ./static
 
 # Jalan sebagai user biasa (bukan root). Folder /data disiapkan dulu
 # supaya volume baru otomatis dimiliki user ini.

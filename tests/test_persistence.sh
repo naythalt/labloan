@@ -7,7 +7,7 @@
 #   ./tests/test_persistence.sh              # lengkap: buat data -> hapus container -> jalankan ulang -> cek
 #   ./tests/test_persistence.sh create       # hanya buat data & simpan ID-nya
 #   ./tests/test_persistence.sh check        # hanya cek ID yang tersimpan (mis. setelah End Lab -> Start Lab)
-# Tag image bisa diatur: LOAN_TAG=v2 ITEM_TAG=v1 ./tests/test_persistence.sh
+# Tag image bisa diatur: LOAN_TAG=v3 ITEM_TAG=v1 ./tests/test_persistence.sh
 set -euo pipefail
 
 MODE="${1:-full}"
@@ -61,7 +61,7 @@ case "$MODE" in
     docker rm -f loan-service item-service
     echo
     echo ">> Jalankan ulang dari image ECR"
-    ./scripts/run_container.sh "${LOAN_TAG:-v2}" "${ITEM_TAG:-v1}"
+    ./scripts/run_container.sh "${LOAN_TAG:-v3}" "${ITEM_TAG:-v1}"
     echo ">> Container baru (ID berbeda):"
     docker ps --filter name=item-service --filter name=loan-service --format '{{.Names}}  {{.ID}}  {{.Status}}'
     echo

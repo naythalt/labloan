@@ -138,7 +138,7 @@ docker ps                                   # container harus sudah hidup lagi o
 ./tests/test_persistence.sh check | tee evidence/test-persistence-after-endlab.txt
 ```
 
-Kalau `docker ps` kosong, jalankan `./scripts/run_container.sh v2 v1` dulu.
+Kalau `docker ps` kosong, jalankan `./scripts/run_container.sh v3 v1` dulu.
 Ingat: IP publik berubah setelah Start Lab, jadi cek IP baru dan perbarui Source di security group kalau perlu.
 
 **[Screenshot 17-persistence-endlab.png]**
@@ -217,7 +217,7 @@ Harus `8080 -> 000` dan `8081 -> 000`.
 **[Screenshot 23-security-other-ip.png]**
 
 Bukti tambahan (opsional): matikan Wi-Fi HP, pakai data seluler, buka `http://<Public-IP>:8080/health`.
-Halaman harus gagal dimuat (timeout). **[Screenshot 24-security-hp.png]**
+Halaman harus gagal dimuat (timeout). **[Screenshot 26-security-hp.png]**
 
 Bukti scan image ada di screenshot 12.
 
@@ -235,13 +235,38 @@ git commit -m "docs: bukti week 14 (deploy v2, tes API, persistensi, failure, ke
 git push
 ```
 
+## 10b. Halaman web (loan-service v3)
+
+Di Cloud9:
+
+```bash
+cd ~/environment/labloan
+git pull
+./scripts/build_push_ecr.sh loan-service v3
+./scripts/run_container.sh v3 v1
+./tests/test_api.sh | tee evidence/test-api-output-v3.txt
+./tests/test_security.sh local | tee evidence/test-security-local-v3.txt
+```
+
+Kedua tes harus `0 FAIL`. Kalau katalog di halaman web masih kosong, tambah 1-2 alat dulu:
+
+```bash
+curl -X POST http://localhost:8081/items -H 'Content-Type: application/json' \
+  -d '{"name":"Osiloskop Rigol DS1054Z","inventoryCode":"OSC-001","location":"Lab Elektronika Dasar","totalQuantity":2}'
+```
+
+Lalu di laptop buka `http://<Public-IP>:8080/` di browser, coba pinjam 1 alat lalu klik **Kembalikan**.
+
+**[Screenshot 24-web-ui.png]** halaman web dengan katalog dan daftar peminjaman.
+**[Screenshot 25-v3-tests.png]** baris `HASIL` dari kedua tes di atas.
+
 ## 11. Video demo (3-5 menit)
 
 Rekam layar (misalnya OBS atau Xbox Game Bar `Win + Alt + R`) saat lab masih menyala. Urutan yang disarankan:
 
 1. (30 detik) Diagram arsitektur di README: 2 container di 1 EC2, ECR, volume, security group.
 2. (60 detik) AWS Console: ECR (2 repo + hasil scan), EC2 instance, security group (hanya 8080 dari My IP), tab Monitoring.
-3. (90 detik) Aplikasi berjalan: `docker ps`, `./tests/test_api.sh`, `curl` dari laptop ke port 8080.
+3. (90 detik) Aplikasi berjalan: buka halaman web `http://<Public-IP>:8080/`, pinjam lalu kembalikan alat, lalu `docker ps` dan `./tests/test_api.sh`.
 4. (45 detik) Uji keamanan singkat: `./tests/test_security.sh public <IP>` di laptop (8081 tertutup).
 5. (45 detik) Failure/recovery: `docker stop item-service` -> `POST /loans` dibalas 503 -> `docker start item-service` -> 201.
 6. (30 detik) Alasan desain dan trade-off (tabel di README): satu EC2 hemat kredit, SQLite karena DynamoDB diblokir, dll.
@@ -279,6 +304,8 @@ Unggah ke YouTube (Unlisted) atau Google Drive (akses "Anyone with the link"), l
 - [ ] 21 Uji keamanan lokal (port, SG, input berbahaya, secret): 0 FAIL
 - [ ] 22 Uji keamanan dari laptop: 8080 bisa, 8081 tertutup
 - [ ] 23 Uji keamanan dari IP lain: 8080 & 8081 ditolak
-- [ ] 24 (opsional) Akses dari HP data seluler gagal
+- [ ] 24 Halaman web loan-service v3
+- [ ] 25 Tes API dan keamanan ulang di v3: 0 FAIL
+- [ ] 26 (opsional) Akses dari HP data seluler gagal
 - [ ] Video demo 3-5 menit, link di README
 - [ ] Repo Public, file submit `NIU_NamaLengkap_CC`

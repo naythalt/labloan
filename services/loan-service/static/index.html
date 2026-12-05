@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LabLoan - Peminjaman Alat Lab</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>LabLoan</h1>
+    <p>Sistem peminjaman alat laboratorium. Status layanan: <span id="health">memeriksa...</span></p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Katalog alat</h2>
+      <p class="note">Data dari item-service (diambil lewat loan-service). Alat ditambah oleh admin dari dalam server.</p>
+      <table>
+        <thead><tr><th>Nama</th><th>Kode</th><th>Lokasi</th><th>Kondisi</th><th>Stok</th><th>Tersedia</th></tr></thead>
+        <tbody id="items"></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Pinjam alat</h2>
+      <form id="loan-form">
+        <label>Alat <select name="itemId" required></select></label>
+        <label>Nama peminjam <input name="borrowerName" maxlength="100" required></label>
+        <label>NIM <input name="borrowerNim" maxlength="30" placeholder="24/123456/TK/12345" required></label>
+        <label>Tanggal pinjam <input name="loanDate" type="date" required></label>
+        <label>Tanggal kembali <input name="dueDate" type="date" required></label>
+        <button type="submit">Pinjam</button>
+      </form>
+      <p id="message" role="status"></p>
+    </section>
+
+    <section>
+      <h2>Daftar peminjaman</h2>
+      <label>Filter status
+        <select id="status-filter">
+          <option value="">Semua</option>
+          <option value="BORROWED">BORROWED</option>
+          <option value="RETURNED">RETURNED</option>
+        </select>
+      </label>
+      <table>
+        <thead><tr><th>Alat</th><th>Peminjam</th><th>NIM</th><th>Pinjam</th><th>Kembali</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody id="loans"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>LabLoan - Track B: EC2 + Docker + ECR. API: <code>/loans</code>, <code>/catalog</code>, <code>/health</code>.</footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>

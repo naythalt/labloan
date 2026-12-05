@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Jalankan LabLoan (item-service + loan-service) dari image di ECR, di EC2/Cloud9.
 # Pemakaian:
-#   ./scripts/run_container.sh            # loan-service v2, item-service v1
-#   ./scripts/run_container.sh v2 v1      # [tag loan-service] [tag item-service]
+#   ./scripts/run_container.sh            # loan-service v3, item-service v1
+#   ./scripts/run_container.sh v3 v1      # [tag loan-service] [tag item-service]
 # Untuk tes tanpa AWS (image lokal hasil docker build): SKIP_ECR=1 ./scripts/run_container.sh
 set -euo pipefail
 export AWS_PAGER=""   # supaya output aws tidak berhenti di layar (END)
 
-LOAN_TAG="${1:-v2}"
+LOAN_TAG="${1:-v3}"
 ITEM_TAG="${2:-v1}"
 REGION="us-east-1"
 NETWORK="labloan-net"

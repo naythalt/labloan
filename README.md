@@ -34,7 +34,7 @@ Alur request:
 | Layanan | Nama resource | Peran |
 | --- | --- | --- |
 | Amazon EC2 (lewat Cloud9) | environment `labloan-dev`, t3.small, Amazon Linux | Host Docker untuk kedua container |
-| Amazon ECR | repo private `loan-service` (tag `v1`, `v2`) dan `item-service` (tag `v1`) | Menyimpan image Docker, scan on push aktif |
+| Amazon ECR | repo private `loan-service` (tag `v1`, `v2`, `v3`) dan `item-service` (tag `v1`) | Menyimpan image Docker, scan on push aktif |
 | VPC + Security group | default VPC, SG instance Cloud9 | Inbound hanya TCP 8080 dari IP pribadi (`/32`); 8081 tertutup |
 | IAM | role `voclabs` (kredensial sementara Cloud9) | Izin push/pull ECR, tanpa access key di kode |
 | Amazon CloudWatch | metrik bawaan EC2 | Pemantauan CPU dan network instance |
@@ -54,7 +54,7 @@ Alur request:
 | Service | Port | Image ECR | Fungsi |
 | --- | --- | --- | --- |
 | `item-service` | 8081 | `item-service:v1` | CRUD katalog alat lab |
-| `loan-service` | 8080 | `loan-service:v2` | CRUD peminjaman, memanggil item-service |
+| `loan-service` | 8080 | `loan-service:v3` | CRUD peminjaman, memanggil item-service, halaman web |
 
 ### item-service (`http://localhost:8081`, hanya dari dalam EC2)
 
@@ -75,6 +75,8 @@ Entitas `Item`: `itemId` (UUID), `name`, `inventoryCode` (unik), `location`,
 
 | Method | Path | Fungsi | Respons |
 | --- | --- | --- | --- |
+| `GET` | `/` | Halaman web sederhana: katalog alat, form pinjam, daftar peminjaman, tombol kembalikan | `200` (HTML) |
+| `GET` | `/catalog` | Daftar alat dari item-service (read-only, dipakai halaman web) | `200` / `503` item-service mati |
 | `GET` | `/health` | Cek service hidup + status koneksi ke item-service | `200` |
 | `POST` | `/loans` | Catat peminjaman (cek alat ke item-service) | `201`, `400` input/itemId salah, `409` alat rusak/stok habis, `503` item-service mati |
 | `GET` | `/loans` | Daftar peminjaman, filter opsional `?status=BORROWED` dan `?itemId=` | `200` |
@@ -88,6 +90,11 @@ Entitas `Loan`: `loanId` (UUID), `itemId`, `itemName` (diambil dari item-service
 kolom `itemId`-nya bernilai `null`.
 
 Semua error dibalas dengan JSON `{"message": "..."}`.
+
+**Halaman web**: buka `http://<IP-publik>:8080/` di browser. Halaman ini memakai API loan-service di atas
+(item-service tetap tidak dibuka ke internet; katalog diambil lewat `/catalog`). Data dari server ditampilkan
+dengan `textContent` (bukan `innerHTML`) dan respons memakai header `Content-Security-Policy: default-src 'self'`
+untuk mencegah XSS. Alat baru ditambahkan admin dari dalam EC2 (`POST http://localhost:8081/items`).
 
 ### Contoh
 
@@ -150,8 +157,8 @@ Langkah lengkap (dengan screenshot yang perlu diambil) ada di [`docs/deployment-
 ```bash
 git clone https://github.com/naythalt/labloan.git && cd labloan
 ./scripts/build_push_ecr.sh item-service v1     # build + push ke ECR
-./scripts/build_push_ecr.sh loan-service v2
-./scripts/run_container.sh v2 v1                # pull dari ECR + jalankan kedua container
+./scripts/build_push_ecr.sh loan-service v3
+./scripts/run_container.sh v3 v1                # pull dari ECR + jalankan kedua container
 ```
 
 Lalu buka port 8080 (hanya 8080) di security group untuk `My IP`, dan uji:
@@ -209,3 +216,4 @@ Selama masa penilaian, cukup klik **End Lab** setiap selesai kerja: instance EC2
 | --- | --- | --- |
 | `loan-service:v1` | 12 | CRUD peminjaman, SQLite di volume, deploy ke EC2 dari ECR |
 | `item-service:v1`, `loan-service:v2` | 14 | Service kedua (katalog alat), integrasi cek stok, `GET /loans`, log JSON, healthcheck, user non-root, scan ECR, tes persistensi dan failure/recovery, validasi input lebih ketat, item-service tidak dibuka ke internet, uji keamanan |
+| `loan-service:v3` | 14 | Halaman web sederhana (`GET /`) dan endpoint `GET /catalog`, header Content-Security-Policy. API lain sama dengan v2 |
