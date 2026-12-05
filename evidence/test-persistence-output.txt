@@ -1,0 +1,47 @@
+Uji persistensi LabLoan  2026-12-05T08:10:35Z
+>> Buat 1 alat + 1 peminjaman
+{"condition":"GOOD","createdAt":"2026-12-05T08:10:35+00:00","inventoryCode":"MM-PERSIST-1796458235","itemId":"a42d6d15-d370-49b5-bedd-383b81ad8298","location":"Lab Pengukuran","name":"Multimeter Fluke 87V","totalQuantity":2,"updatedAt":"2026-12-05T08:10:35+00:00"}
+{"borrowerName":"Uji Persistensi","borrowerNim":"24/000000/TK/00000","createdAt":"2026-12-05T08:10:35+00:00","dueDate":"2026-12-05","itemId":"a42d6d15-d370-49b5-bedd-383b81ad8298","itemName":"Multimeter Fluke 87V","loanDate":"2026-12-05","loanId":"fc09269b-44fc-4cf1-b24e-efda45ab1cb2","status":"BORROWED","updatedAt":"2026-12-05T08:10:35+00:00"}
+ID disimpan di evidence/persistence-ids.env
+
+>> Container sebelum dihapus:
+loan-service  2e7f726c1457  Up 6 minutes (healthy)
+item-service  570194542b74  Up 6 minutes (healthy)
+>> HAPUS kedua container (docker rm -f). Volume tidak dihapus.
+loan-service
+item-service
+
+>> Jalankan ulang dari image ECR
+>> 1. Network internal 'labloan-net' (container saling panggil lewat nama)
+>> 2. Pull image
+v1: Pulling from item-service
+Digest: sha256:cff0b0a14a6b9e444b05b60df78ca55329197b05e1ebd30bfc7e0d64a22ce921
+Status: Image is up to date for 480437649078.dkr.ecr.us-east-1.amazonaws.com/item-service:v1
+480437649078.dkr.ecr.us-east-1.amazonaws.com/item-service:v1
+v2: Pulling from loan-service
+Digest: sha256:1283daf42ae967a24aec2dce4fd9824e59f30344ff064eb1cc870c80f68b9a1c
+Status: Image is up to date for 480437649078.dkr.ecr.us-east-1.amazonaws.com/loan-service:v2
+480437649078.dkr.ecr.us-east-1.amazonaws.com/loan-service:v2
+>> 3. Siapkan volume data (jalan sebagai user 10001, bukan root)
+>> 4. Jalankan container (restart otomatis kalau crash)
+>> 5. Tunggu service siap
+NAMES          IMAGE                                                          STATUS                           PORTS
+loan-service   480437649078.dkr.ecr.us-east-1.amazonaws.com/loan-service:v2   Up 1 second (health: starting)   0.0.0.0:8080->8080/tcp, :::8080->8080/tcp
+item-service   480437649078.dkr.ecr.us-east-1.amazonaws.com/item-service:v1   Up 1 second (health: starting)   127.0.0.1:8081->8081/tcp
+
+{"service":"item-service","status":"ok"}
+
+{"dependencies":{"item-service":"ok"},"service":"loan-service","status":"ok"}
+
+>> Container baru (ID berbeda):
+loan-service  a232c56b1a94  Up 1 second (health: starting)
+item-service  44c4506ce3b2  Up 1 second (health: starting)
+
+>> Cek data yang dibuat pada 2026-12-05T08:10:35Z masih ada
+GET http://localhost:8081/items/a42d6d15-d370-49b5-bedd-383b81ad8298 -> HTTP 200
+{"condition":"GOOD","createdAt":"2026-12-05T08:10:35+00:00","inventoryCode":"MM-PERSIST-1796458235","itemId":"a42d6d15-d370-49b5-bedd-383b81ad8298","location":"Lab Pengukuran","name":"Multimeter Fluke 87V","totalQuantity":2,"updatedAt":"2026-12-05T08:10:35+00:00"}
+
+GET http://localhost:8080/loans/fc09269b-44fc-4cf1-b24e-efda45ab1cb2 -> HTTP 200
+{"borrowerName":"Uji Persistensi","borrowerNim":"24/000000/TK/00000","createdAt":"2026-12-05T08:10:35+00:00","dueDate":"2026-12-05","itemId":"a42d6d15-d370-49b5-bedd-383b81ad8298","itemName":"Multimeter Fluke 87V","loanDate":"2026-12-05","loanId":"fc09269b-44fc-4cf1-b24e-efda45ab1cb2","status":"BORROWED","updatedAt":"2026-12-05T08:10:35+00:00"}
+
+HASIL: PASS, data tetap ada setelah restart

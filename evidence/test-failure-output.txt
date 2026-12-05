@@ -1,0 +1,38 @@
+Uji failure/recovery LabLoan  2026-12-05T08:11:50Z
+
+>> Persiapan: buat 1 alat untuk dipinjam
+itemId = b7646061-650d-4384-8744-a8cfa17c92ab
+
+=============== SKENARIO 1: item-service mati ===============
+>> docker stop item-service
+item-service  Exited (0) Less than a second ago
+>> GET /health loan-service:
+{"dependencies":{"item-service":"unreachable"},"service":"loan-service","status":"ok"}
+
+  -> HTTP 200 [PASS] GET /loans tetap jalan walau item-service mati
+{"message":"item-service tidak bisa dihubungi. Coba lagi nanti."}
+
+  -> HTTP 503 [PASS] POST /loans ditolak dengan 503 (bukan crash / 500)
+>> Log error yang tercatat di loan-service:
+{"time": "2026-12-05T08:11:50+00:00", "service": "loan-service", "level": "ERROR", "event": "item_service_unreachable", "url": "http://item-service:8081/items/b7646061-650d-4384-8744-a8cfa17c92ab", "error": "<urlopen error [Errno -2] Name or service not known>"}
+{"time": "2026-12-05T08:11:50+00:00", "service": "loan-service", "level": "ERROR", "event": "request", "method": "POST", "path": "/loans", "status": 503, "durationMs": 2.0, "remoteAddr": "172.18.0.1"}
+
+>> RECOVERY: docker start item-service
+item-service sehat lagi
+{"dependencies":{"item-service":"ok"},"service":"loan-service","status":"ok"}
+
+{"borrowerName":"Uji Failure","borrowerNim":"24/000000/TK/00000","createdAt":"2026-12-05T08:11:52+00:00","dueDate":"2026-12-05","itemId":"b7646061-650d-4384-8744-a8cfa17c92ab","itemName":"Function Generator","loanDate":"2026-12-05","loanId":"1faf6038-7957-4844-ae3e-975f120a9a37","status":"BORROWED","updatedAt":"2026-12-05T08:11:52+00:00"}
+
+  -> HTTP 201 [PASS] POST /loans berhasil lagi setelah item-service pulih
+
+=============== SKENARIO 2: loan-service crash ===============
+RestartCount sebelum: 0
+>> Bunuh proses utama di dalam container (simulasi crash)
+loan-service hidup lagi otomatis
+RestartCount sesudah: 1
+loan-service  Up 2 seconds (health: starting)
+  -> [PASS] Docker me-restart container otomatis
+  -> HTTP 200 [PASS] Data peminjaman sebelum crash masih ada
+
+========================================
+HASIL: 5 PASS, 0 FAIL

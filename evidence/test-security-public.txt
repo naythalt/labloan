@@ -1,0 +1,12 @@
+Uji keamanan LabLoan, mode: public   2026-12-05T08:18:35Z
+
+IP kamu sekarang: 182.8.250.28
+Target EC2      : 52.90.173.232
+
+=== 1. loan-service http://52.90.173.232:8080/health -> 200
+  [PASS] 8080 bisa diakses dari IP yang diizinkan
+=== 2. item-service http://52.90.173.232:8081/health -> 000 (000 = tidak tersambung)
+  [PASS] 8081 tertutup dari internet
+
+========================================
+HASIL: 2 PASS, 0 FAIL, 0 SKIP

@@ -1,0 +1,51 @@
+# docker logs --tail 49 item-service  (2026-12-05T08:19:25Z)
+status=running health=healthy restartCount=0 startedAt=2026-12-05T08:11:51.080417111Z
+[2026-12-05 08:11:51 +0000] [1] [INFO] Using worker: sync
+[2026-12-05 08:11:51 +0000] [7] [INFO] Booting worker with pid: 7
+[2026-12-05 08:11:51 +0000] [8] [INFO] Booting worker with pid: 8
+{"time": "2026-12-05T08:11:52+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.3, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:11:52+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:11:52+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/items/b7646061-650d-4384-8744-a8cfa17c92ab", "status": 200, "durationMs": 0.4, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:11:55+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.9, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:11:55+00:00", "service": "item-service", "level": "INFO", "event": "item_deleted", "itemId": "b7646061-650d-4384-8744-a8cfa17c92ab"}
+{"time": "2026-12-05T08:11:55+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "DELETE", "path": "/items/b7646061-650d-4384-8744-a8cfa17c92ab", "status": 204, "durationMs": 5.0, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:12:21+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:12:23+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:12:51+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:12:53+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:13:21+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:13:23+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:13:51+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:13:53+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:14:21+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:14:23+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:14:51+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:14:53+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/items/' OR '1'='1", "status": 404, "durationMs": 1.8, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "POST", "path": "/items", "status": 400, "durationMs": 0.2, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "POST", "path": "/items", "status": 400, "durationMs": 0.2, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "POST", "path": "/items", "status": 400, "durationMs": 0.2, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "POST", "path": "/items", "status": 400, "durationMs": 0.2, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "POST", "path": "/items", "status": 400, "durationMs": 0.1, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "POST", "path": "/items", "status": 413, "durationMs": 0.2, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/items", "status": 200, "durationMs": 1.3, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:15:22+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:15:23+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:15:52+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:15:53+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:16:22+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:16:24+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:16:52+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:16:54+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:17:22+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:17:24+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:17:52+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:17:54+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:18:22+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.4, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:18:24+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:18:36+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:18:52+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:18:54+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}
+{"time": "2026-12-05T08:19:23+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:19:24+00:00", "service": "item-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 0.2, "remoteAddr": "172.18.0.3"}

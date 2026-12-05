@@ -1,0 +1,51 @@
+# docker logs --tail 49 loan-service  (2026-12-05T08:19:25Z)
+status=running health=healthy restartCount=1 startedAt=2026-12-05T08:11:52.958079795Z
+{"time": "2026-12-05T08:10:40+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 17.0, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:10:40+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 14.4, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:10:40+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/loans/fc09269b-44fc-4cf1-b24e-efda45ab1cb2", "status": 200, "durationMs": 0.5, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:11:09+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.5, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:11:39+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.4, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:11:50+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 11.7, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:11:50+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/loans", "status": 200, "durationMs": 0.6, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:11:50+00:00", "service": "loan-service", "level": "ERROR", "event": "item_service_unreachable", "url": "http://item-service:8081/items/b7646061-650d-4384-8744-a8cfa17c92ab", "error": "<urlopen error [Errno -2] Name or service not known>"}
+{"time": "2026-12-05T08:11:50+00:00", "service": "loan-service", "level": "ERROR", "event": "request", "method": "POST", "path": "/loans", "status": 503, "durationMs": 2.0, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:11:52+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.6, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:11:52+00:00", "service": "loan-service", "level": "INFO", "event": "item_service_call", "url": "http://item-service:8081/items/b7646061-650d-4384-8744-a8cfa17c92ab", "status": 200, "durationMs": 4.8}
+{"time": "2026-12-05T08:11:52+00:00", "service": "loan-service", "level": "INFO", "event": "loan_created", "loanId": "1faf6038-7957-4844-ae3e-975f120a9a37", "itemId": "b7646061-650d-4384-8744-a8cfa17c92ab"}
+{"time": "2026-12-05T08:11:52+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "POST", "path": "/loans", "status": 201, "durationMs": 10.0, "remoteAddr": "172.18.0.1"}
+[2026-12-05 08:11:52 +0000] [1] [INFO] Handling signal: term
+[2026-12-05 08:11:52 +0000] [8] [INFO] Worker exiting (pid: 8)
+[2026-12-05 08:11:52 +0000] [7] [INFO] Worker exiting (pid: 7)
+[2026-12-05 08:11:52 +0000] [1] [INFO] Shutting down: Master
+[2026-12-05 08:11:53 +0000] [1] [INFO] Starting gunicorn 22.0.0
+[2026-12-05 08:11:53 +0000] [1] [INFO] Listening at: http://0.0.0.0:8080 (1)
+[2026-12-05 08:11:53 +0000] [1] [INFO] Using worker: sync
+[2026-12-05 08:11:53 +0000] [8] [INFO] Booting worker with pid: 8
+[2026-12-05 08:11:53 +0000] [9] [INFO] Booting worker with pid: 9
+{"time": "2026-12-05T08:11:55+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 15.1, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:11:55+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/loans/1faf6038-7957-4844-ae3e-975f120a9a37", "status": 200, "durationMs": 0.4, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:11:55+00:00", "service": "loan-service", "level": "INFO", "event": "loan_deleted", "loanId": "1faf6038-7957-4844-ae3e-975f120a9a37"}
+{"time": "2026-12-05T08:11:55+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "DELETE", "path": "/loans/1faf6038-7957-4844-ae3e-975f120a9a37", "status": 204, "durationMs": 4.8, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:12:23+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.5, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:12:53+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.3, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:13:23+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 13.9, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:13:53+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.3, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:14:23+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.3, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:14:53+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.3, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/loans", "status": 400, "durationMs": 0.4, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/loans", "status": 200, "durationMs": 0.9, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "POST", "path": "/loans", "status": 400, "durationMs": 0.2, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "POST", "path": "/loans", "status": 400, "durationMs": 0.2, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "POST", "path": "/loans", "status": 400, "durationMs": 0.2, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "DELETE", "path": "/loans", "status": 405, "durationMs": 0.1, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:15:07+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "HEAD", "path": "/health", "status": 200, "durationMs": 2.9, "remoteAddr": "172.18.0.1"}
+{"time": "2026-12-05T08:15:23+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.4, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:15:53+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.3, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:16:24+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.3, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:16:54+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.4, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:17:24+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:17:54+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.4, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:18:24+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:18:36+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.4, "remoteAddr": "182.8.250.28"}
+{"time": "2026-12-05T08:18:54+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.2, "remoteAddr": "127.0.0.1"}
+{"time": "2026-12-05T08:19:24+00:00", "service": "loan-service", "level": "INFO", "event": "request", "method": "GET", "path": "/health", "status": 200, "durationMs": 2.2, "remoteAddr": "127.0.0.1"}

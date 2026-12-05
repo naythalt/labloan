@@ -1,0 +1,8 @@
+>> Cek data yang dibuat pada 2026-12-05T08:21:46Z masih ada
+GET http://localhost:8081/items/395b1d64-798e-4882-99ab-33252a347507 -> HTTP 200
+{"condition":"GOOD","createdAt":"2026-12-05T08:21:46+00:00","inventoryCode":"MM-PERSIST-1796458906","itemId":"395b1d64-798e-4882-99ab-33252a347507","location":"Lab Pengukuran","name":"Multimeter Fluke 87V","totalQuantity":2,"updatedAt":"2026-12-05T08:21:46+00:00"}
+
+GET http://localhost:8080/loans/97119199-67c9-423d-b5f8-823548b53c15 -> HTTP 200
+{"borrowerName":"Uji Persistensi","borrowerNim":"24/000000/TK/00000","createdAt":"2026-12-05T08:21:46+00:00","dueDate":"2026-12-05","itemId":"395b1d64-798e-4882-99ab-33252a347507","itemName":"Multimeter Fluke 87V","loanDate":"2026-12-05","loanId":"97119199-67c9-423d-b5f8-823548b53c15","status":"BORROWED","updatedAt":"2026-12-05T08:21:46+00:00"}
+
+HASIL: PASS, data tetap ada setelah restart

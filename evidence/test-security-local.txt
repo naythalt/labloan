@@ -1,0 +1,72 @@
+Uji keamanan LabLoan, mode: local   2026-12-05T08:15:05Z
+
+########## A. Port yang dibuka container ##########
+  item-service 8081 -> 127.0.0.1:8081
+  loan-service 8080 -> 0.0.0.0:8080
+  [PASS] item-service hanya di 127.0.0.1 (tidak bisa diakses dari luar EC2)
+  [PASS] loan-service dipublish di port 8080
+
+########## B. Security group instance ##########
+  sg-025998f7de3662944 (aws-cloud9-labloan-dev-ace96a9b5de24f61b34f8b567bd29f8f-InstanceSecurityGroup-fGk8ns7WrUmS)
+    inbound tcp port 8080-8080 dari 182.8.250.28/32
+    inbound tcp port 22-22 dari 35.172.155.192/27, 35.172.155.96/27
+  [PASS] 8080 hanya dari /32, tidak ada rule 8081, tidak ada 0.0.0.0/0
+
+########## C. Input berbahaya / tidak valid (harus 4xx, bukan 5xx) ##########
+=== C1. SQL injection di path  GET /items/' OR '1'='1
+  respons: {"message":"Item ' OR '1'='1 tidak ditemukan"}
+  [PASS] HTTP 404
+=== C2. SQL injection di query  GET /loans?status=BORROWED' OR '1'='1
+  respons: {"message":"status harus salah satu dari: BORROWED, RETURNED"}
+  [PASS] HTTP 400
+=== C3. SQL injection di filter  GET /loans?itemId=x' OR '1'='1 (harus 200 dengan daftar kosong)
+  respons: []
+  [PASS] HTTP 200
+  [PASS] tidak ada data yang bocor
+=== C4. XSS: name berisi <script>  POST /items
+  respons: {"message":"name mengandung karakter yang tidak diizinkan (< > atau karakter kontrol)"}
+  [PASS] HTTP 400
+=== C5. inventoryCode berisi SQL  POST /items
+  respons: {"message":"inventoryCode hanya boleh huruf, angka, titik, minus, garis bawah (maks. 40)"}
+  [PASS] HTTP 400
+=== C6. totalQuantity bukan angka  POST /items
+  respons: {"message":"totalQuantity harus bilangan bulat 0 sampai 10000"}
+  [PASS] HTTP 400
+=== C7. totalQuantity negatif / terlalu besar  POST /items
+  respons: {"message":"totalQuantity harus bilangan bulat 0 sampai 10000"}
+  [PASS] HTTP 400
+=== C8. Path traversal: itemId ../health  POST /loans (tidak diteruskan ke item-service)
+  respons: {"message":"itemId hanya boleh huruf, angka, dan tanda minus (maks. 64)"}
+  [PASS] HTTP 400
+=== C9. NoSQL-style object di borrowerName  POST /loans
+  respons: {"message":"borrowerName harus berupa teks"}
+  [PASS] HTTP 400
+=== C10. JSON rusak  POST /loans
+  respons: {"message":"Body harus berupa objek JSON"}
+  [PASS] HTTP 400
+=== C11. Body bukan JSON  POST /items
+  respons: {"message":"Body harus berupa objek JSON"}
+  [PASS] HTTP 400
+=== C12. Body terlalu besar (20 KB)  POST /items
+  respons: {"message":"The data value transmitted exceeds the capacity limit."}
+  [PASS] HTTP 413
+=== C13. Method tidak diizinkan  DELETE /loans
+  respons: {"message":"The method is not allowed for the requested URL."}
+  [PASS] HTTP 405
+=== C14. Setelah semua serangan, tabel masih utuh  GET /items
+  respons: [{"condition":"GOOD","createdAt":"2026-12-05T08:10:35+00:00","inventoryCode":"MM-PERSIST-1796458235","itemId":"a42d6d15-d370-49b5-bedd-383b81ad8298","location":"Lab Pengukuran","name":"Multimeter Fluk
+  [PASS] HTTP 200
+=== C15. Header keamanan di respons
+  [PASS] X-Content-Type-Options: nosniff ada
+
+########## D. Tidak ada kredensial di repo ##########
+  >> Cari pola secret di semua file yang dilacak Git
+  OK: tidak ada pola kredensial di file yang dilacak.
+  >> Cari file sensitif yang ikut ter-commit
+  OK: tidak ada file .env / .pem / credentials di repo.
+  >> Cari pola secret di seluruh riwayat commit
+  OK: riwayat commit juga bersih.
+  [PASS] scan secret bersih
+
+========================================
+HASIL: 20 PASS, 0 FAIL, 0 SKIP

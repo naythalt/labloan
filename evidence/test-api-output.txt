@@ -1,0 +1,85 @@
+LabLoan API test  2026-12-05T08:09:47Z
+loan-service: http://localhost:8080   item-service: http://localhost:8081
+
+=== 0a. HEALTH item-service  GET /health ===
+{"service":"item-service","status":"ok"}
+HTTP 200  [PASS]
+
+=== 0b. HEALTH loan-service  GET /health (cek koneksi ke item-service) ===
+{"dependencies":{"item-service":"ok"},"service":"loan-service","status":"ok"}
+HTTP 200  [PASS]
+
+########## item-service: CRUD katalog alat ##########
+=== 1. CREATE item  POST /items ===
+{"condition":"GOOD","createdAt":"2026-12-05T08:09:47+00:00","inventoryCode":"OSC-1796458187","itemId":"5d1478ff-59ae-45d0-a5df-716973e3f0d3","location":"Lab Elektronika Dasar","name":"Osiloskop Rigol DS1054Z","totalQuantity":1,"updatedAt":"2026-12-05T08:09:47+00:00"}
+HTTP 201  [PASS]
+
+=== 2. LIST items  GET /items ===
+[{"condition":"GOOD","createdAt":"2026-12-05T08:09:47+00:00","inventoryCode":"OSC-1796458187","itemId":"5d1478ff-59ae-45d0-a5df-716973e3f0d3","location":"Lab Elektronika Dasar","name":"Osiloskop Rigol DS1054Z","totalQuantity":1,"updatedAt":"2026-12-05T08:09:47+00:00"}]
+HTTP 200  [PASS]
+
+=== 3. READ item  GET /items/5d1478ff-59ae-45d0-a5df-716973e3f0d3 ===
+{"condition":"GOOD","createdAt":"2026-12-05T08:09:47+00:00","inventoryCode":"OSC-1796458187","itemId":"5d1478ff-59ae-45d0-a5df-716973e3f0d3","location":"Lab Elektronika Dasar","name":"Osiloskop Rigol DS1054Z","totalQuantity":1,"updatedAt":"2026-12-05T08:09:47+00:00"}
+HTTP 200  [PASS]
+
+=== 4. UPDATE item  PUT /items/5d1478ff-59ae-45d0-a5df-716973e3f0d3 (pindah lokasi) ===
+{"condition":"GOOD","createdAt":"2026-12-05T08:09:47+00:00","inventoryCode":"OSC-1796458187","itemId":"5d1478ff-59ae-45d0-a5df-716973e3f0d3","location":"Lab Instrumentasi","name":"Osiloskop Rigol DS1054Z","totalQuantity":1,"updatedAt":"2026-12-05T08:09:47+00:00"}
+HTTP 200  [PASS]
+
+########## loan-service: CRUD peminjaman + integrasi ##########
+=== 5. CREATE loan  POST /loans (loan-service cek alat ke item-service) ===
+{"borrowerName":"Nayla Thalita","borrowerNim":"24/535820/TK/59467","createdAt":"2026-12-05T08:09:47+00:00","dueDate":"2026-12-08","itemId":"5d1478ff-59ae-45d0-a5df-716973e3f0d3","itemName":"Osiloskop Rigol DS1054Z","loanDate":"2026-12-05","loanId":"66e61aea-558c-4eaa-8362-bc7f9e701977","status":"BORROWED","updatedAt":"2026-12-05T08:09:47+00:00"}
+HTTP 201  [PASS]
+
+=== 6. Integrasi: stok habis, pinjam alat yang sama lagi (harus 409) ===
+{"message":"Stok Osiloskop Rigol DS1054Z habis (1 dari 1 sedang dipinjam)"}
+HTTP 409  [PASS]
+
+=== 7. Integrasi: itemId tidak ada (harus 400) ===
+{"message":"itemId item-tidak-ada tidak ada di item-service"}
+HTTP 400  [PASS]
+
+=== 8. LIST loans  GET /loans?status=BORROWED ===
+[{"borrowerName":"Nayla Thalita","borrowerNim":"24/535820/TK/59467","createdAt":"2026-12-05T08:09:47+00:00","dueDate":"2026-12-08","itemId":"5d1478ff-59ae-45d0-a5df-716973e3f0d3","itemName":"Osiloskop Rigol DS1054Z","loanDate":"2026-12-05","loanId":"66e61aea-558c-4eaa-8362-bc7f9e701977","status":"BORROWED","updatedAt":"2026-12-05T08:09:47+00:00"}]
+HTTP 200  [PASS]
+
+=== 9. READ loan  GET /loans/66e61aea-558c-4eaa-8362-bc7f9e701977 ===
+{"borrowerName":"Nayla Thalita","borrowerNim":"24/535820/TK/59467","createdAt":"2026-12-05T08:09:47+00:00","dueDate":"2026-12-08","itemId":"5d1478ff-59ae-45d0-a5df-716973e3f0d3","itemName":"Osiloskop Rigol DS1054Z","loanDate":"2026-12-05","loanId":"66e61aea-558c-4eaa-8362-bc7f9e701977","status":"BORROWED","updatedAt":"2026-12-05T08:09:47+00:00"}
+HTTP 200  [PASS]
+
+=== 10. UPDATE loan  PUT /loans/66e61aea-558c-4eaa-8362-bc7f9e701977 (tandai RETURNED) ===
+{"borrowerName":"Nayla Thalita","borrowerNim":"24/535820/TK/59467","createdAt":"2026-12-05T08:09:47+00:00","dueDate":"2026-12-08","itemId":"5d1478ff-59ae-45d0-a5df-716973e3f0d3","itemName":"Osiloskop Rigol DS1054Z","loanDate":"2026-12-05","loanId":"66e61aea-558c-4eaa-8362-bc7f9e701977","status":"RETURNED","updatedAt":"2026-12-05T08:09:47+00:00"}
+HTTP 200  [PASS]
+
+=== 11. Setelah dikembalikan, alat bisa dipinjam lagi (harus 201) ===
+{"borrowerName":"Nayla Thalita","borrowerNim":"24/535820/TK/59467","createdAt":"2026-12-05T08:09:47+00:00","dueDate":"2026-12-08","itemId":"5d1478ff-59ae-45d0-a5df-716973e3f0d3","itemName":"Osiloskop Rigol DS1054Z","loanDate":"2026-12-05","loanId":"086512a3-c915-4ce1-b497-18fc743b4a5a","status":"BORROWED","updatedAt":"2026-12-05T08:09:47+00:00"}
+HTTP 201  [PASS]
+
+=== 12. Validasi input loan tidak lengkap (harus 400) ===
+{"message":"Field wajib belum diisi: itemId, borrowerNim, loanDate, dueDate"}
+HTTP 400  [PASS]
+
+=== 13. Validasi input item tidak lengkap (harus 400) ===
+{"message":"Field wajib belum diisi: inventoryCode, location, totalQuantity"}
+HTTP 400  [PASS]
+
+########## DELETE (bersih-bersih data uji) ##########
+=== 14. DELETE loan  DELETE /loans/66e61aea-558c-4eaa-8362-bc7f9e701977 ===
+HTTP 204  [PASS]
+
+=== 15. DELETE loan kedua ===
+HTTP 204  [PASS]
+
+=== 16. READ loan yang sudah dihapus (harus 404) ===
+{"message":"Loan 66e61aea-558c-4eaa-8362-bc7f9e701977 tidak ditemukan"}
+HTTP 404  [PASS]
+
+=== 17. DELETE item  DELETE /items/5d1478ff-59ae-45d0-a5df-716973e3f0d3 ===
+HTTP 204  [PASS]
+
+=== 18. READ item yang sudah dihapus (harus 404) ===
+{"message":"Item 5d1478ff-59ae-45d0-a5df-716973e3f0d3 tidak ditemukan"}
+HTTP 404  [PASS]
+
+========================================
+HASIL: 20 PASS, 0 FAIL

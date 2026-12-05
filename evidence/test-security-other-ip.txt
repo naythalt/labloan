@@ -1,0 +1,12 @@
+Uji keamanan LabLoan, mode: other-ip   2026-12-05T08:16:58Z
+
+IP asal tes ini (bukan My IP): 52.90.173.232
+Target EC2                   : 52.90.173.232
+
+=== http://52.90.173.232:8080/health -> 000 (000 = ditolak/tidak tersambung)
+  [PASS] port 8080 menolak IP lain
+=== http://52.90.173.232:8081/health -> 000 (000 = ditolak/tidak tersambung)
+  [PASS] port 8081 menolak IP lain
+
+========================================
+HASIL: 2 PASS, 0 FAIL, 0 SKIP
