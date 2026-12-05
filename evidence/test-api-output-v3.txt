@@ -1,0 +1,85 @@
+LabLoan API test  2026-12-05T08:51:08Z
+loan-service: http://localhost:8080   item-service: http://localhost:8081
+
+=== 0a. HEALTH item-service  GET /health ===
+{"service":"item-service","status":"ok"}
+HTTP 200  [PASS]
+
+=== 0b. HEALTH loan-service  GET /health (cek koneksi ke item-service) ===
+{"dependencies":{"item-service":"ok"},"service":"loan-service","status":"ok"}
+HTTP 200  [PASS]
+
+########## item-service: CRUD katalog alat ##########
+=== 1. CREATE item  POST /items ===
+{"condition":"GOOD","createdAt":"2026-12-05T08:51:08+00:00","inventoryCode":"OSC-1796460668","itemId":"9eb9af2c-c5e2-4ee0-b444-a60e1d4a2647","location":"Lab Elektronika Dasar","name":"Osiloskop Rigol DS1054Z","totalQuantity":1,"updatedAt":"2026-12-05T08:51:08+00:00"}
+HTTP 201  [PASS]
+
+=== 2. LIST items  GET /items ===
+[{"condition":"GOOD","createdAt":"2026-12-05T08:10:35+00:00","inventoryCode":"MM-PERSIST-1796458235","itemId":"a42d6d15-d370-49b5-bedd-383b81ad8298","location":"Lab Pengukuran","name":"Multimeter Fluke 87V","totalQuantity":2,"updatedAt":"2026-12-05T08:10:35+00:00"},{"condition":"GOOD","createdAt":"2026-12-05T08:21:46+00:00","inventoryCode":"MM-PERSIST-1796458906","itemId":"395b1d64-798e-4882-99ab-33252a347507","location":"Lab Pengukuran","name":"Multimeter Fluke 87V","totalQuantity":2,"updatedAt":"2026-12-05T08:21:46+00:00"},{"condition":"GOOD","createdAt":"2026-12-05T08:51:08+00:00","inventoryCode":"OSC-1796460668","itemId":"9eb9af2c-c5e2-4ee0-b444-a60e1d4a2647","location":"Lab Elektronika Dasar","name":"Osiloskop Rigol DS1054Z","totalQuantity":1,"updatedAt":"2026-12-05T08:51:08+00:00"}]
+HTTP 200  [PASS]
+
+=== 3. READ item  GET /items/9eb9af2c-c5e2-4ee0-b444-a60e1d4a2647 ===
+{"condition":"GOOD","createdAt":"2026-12-05T08:51:08+00:00","inventoryCode":"OSC-1796460668","itemId":"9eb9af2c-c5e2-4ee0-b444-a60e1d4a2647","location":"Lab Elektronika Dasar","name":"Osiloskop Rigol DS1054Z","totalQuantity":1,"updatedAt":"2026-12-05T08:51:08+00:00"}
+HTTP 200  [PASS]
+
+=== 4. UPDATE item  PUT /items/9eb9af2c-c5e2-4ee0-b444-a60e1d4a2647 (pindah lokasi) ===
+{"condition":"GOOD","createdAt":"2026-12-05T08:51:08+00:00","inventoryCode":"OSC-1796460668","itemId":"9eb9af2c-c5e2-4ee0-b444-a60e1d4a2647","location":"Lab Instrumentasi","name":"Osiloskop Rigol DS1054Z","totalQuantity":1,"updatedAt":"2026-12-05T08:51:09+00:00"}
+HTTP 200  [PASS]
+
+########## loan-service: CRUD peminjaman + integrasi ##########
+=== 5. CREATE loan  POST /loans (loan-service cek alat ke item-service) ===
+{"borrowerName":"Nayla Thalita","borrowerNim":"24/535820/TK/59467","createdAt":"2026-12-05T08:51:09+00:00","dueDate":"2026-12-08","itemId":"9eb9af2c-c5e2-4ee0-b444-a60e1d4a2647","itemName":"Osiloskop Rigol DS1054Z","loanDate":"2026-12-05","loanId":"f797343a-e3e5-4251-8c41-741b23f2e661","status":"BORROWED","updatedAt":"2026-12-05T08:51:09+00:00"}
+HTTP 201  [PASS]
+
+=== 6. Integrasi: stok habis, pinjam alat yang sama lagi (harus 409) ===
+{"message":"Stok Osiloskop Rigol DS1054Z habis (1 dari 1 sedang dipinjam)"}
+HTTP 409  [PASS]
+
+=== 7. Integrasi: itemId tidak ada (harus 400) ===
+{"message":"itemId item-tidak-ada tidak ada di item-service"}
+HTTP 400  [PASS]
+
+=== 8. LIST loans  GET /loans?status=BORROWED ===
+[{"borrowerName":"Nayla Thalita","borrowerNim":"24/535820/TK/59467","createdAt":"2026-12-05T08:51:09+00:00","dueDate":"2026-12-08","itemId":"9eb9af2c-c5e2-4ee0-b444-a60e1d4a2647","itemName":"Osiloskop Rigol DS1054Z","loanDate":"2026-12-05","loanId":"f797343a-e3e5-4251-8c41-741b23f2e661","status":"BORROWED","updatedAt":"2026-12-05T08:51:09+00:00"},{"borrowerName":"Uji Persistensi","borrowerNim":"24/000000/TK/00000","createdAt":"2026-12-05T08:21:46+00:00","dueDate":"2026-12-05","itemId":"395b1d64-798e-4882-99ab-33252a347507","itemName":"Multimeter Fluke 87V","loanDate":"2026-12-05","loanId":"97119199-67c9-423d-b5f8-823548b53c15","status":"BORROWED","updatedAt":"2026-12-05T08:21:46+00:00"},{"borrowerName":"Uji Persistensi","borrowerNim":"24/000000/TK/00000","createdAt":"2026-12-05T08:10:35+00:00","dueDate":"2026-12-05","itemId":"a42d6d15-d370-49b5-bedd-383b81ad8298","itemName":"Multimeter Fluke 87V","loanDate":"2026-12-05","loanId":"fc09269b-44fc-4cf1-b24e-efda45ab1cb2","status":"BORROWED","updatedAt":"2026-12-05T08:10:35+00:00"}]
+HTTP 200  [PASS]
+
+=== 9. READ loan  GET /loans/f797343a-e3e5-4251-8c41-741b23f2e661 ===
+{"borrowerName":"Nayla Thalita","borrowerNim":"24/535820/TK/59467","createdAt":"2026-12-05T08:51:09+00:00","dueDate":"2026-12-08","itemId":"9eb9af2c-c5e2-4ee0-b444-a60e1d4a2647","itemName":"Osiloskop Rigol DS1054Z","loanDate":"2026-12-05","loanId":"f797343a-e3e5-4251-8c41-741b23f2e661","status":"BORROWED","updatedAt":"2026-12-05T08:51:09+00:00"}
+HTTP 200  [PASS]
+
+=== 10. UPDATE loan  PUT /loans/f797343a-e3e5-4251-8c41-741b23f2e661 (tandai RETURNED) ===
+{"borrowerName":"Nayla Thalita","borrowerNim":"24/535820/TK/59467","createdAt":"2026-12-05T08:51:09+00:00","dueDate":"2026-12-08","itemId":"9eb9af2c-c5e2-4ee0-b444-a60e1d4a2647","itemName":"Osiloskop Rigol DS1054Z","loanDate":"2026-12-05","loanId":"f797343a-e3e5-4251-8c41-741b23f2e661","status":"RETURNED","updatedAt":"2026-12-05T08:51:09+00:00"}
+HTTP 200  [PASS]
+
+=== 11. Setelah dikembalikan, alat bisa dipinjam lagi (harus 201) ===
+{"borrowerName":"Nayla Thalita","borrowerNim":"24/535820/TK/59467","createdAt":"2026-12-05T08:51:09+00:00","dueDate":"2026-12-08","itemId":"9eb9af2c-c5e2-4ee0-b444-a60e1d4a2647","itemName":"Osiloskop Rigol DS1054Z","loanDate":"2026-12-05","loanId":"72b8f19f-be5c-40b1-9f85-5bb88b4f3549","status":"BORROWED","updatedAt":"2026-12-05T08:51:09+00:00"}
+HTTP 201  [PASS]
+
+=== 12. Validasi input loan tidak lengkap (harus 400) ===
+{"message":"Field wajib belum diisi: itemId, borrowerNim, loanDate, dueDate"}
+HTTP 400  [PASS]
+
+=== 13. Validasi input item tidak lengkap (harus 400) ===
+{"message":"Field wajib belum diisi: inventoryCode, location, totalQuantity"}
+HTTP 400  [PASS]
+
+########## DELETE (bersih-bersih data uji) ##########
+=== 14. DELETE loan  DELETE /loans/f797343a-e3e5-4251-8c41-741b23f2e661 ===
+HTTP 204  [PASS]
+
+=== 15. DELETE loan kedua ===
+HTTP 204  [PASS]
+
+=== 16. READ loan yang sudah dihapus (harus 404) ===
+{"message":"Loan f797343a-e3e5-4251-8c41-741b23f2e661 tidak ditemukan"}
+HTTP 404  [PASS]
+
+=== 17. DELETE item  DELETE /items/9eb9af2c-c5e2-4ee0-b444-a60e1d4a2647 ===
+HTTP 204  [PASS]
+
+=== 18. READ item yang sudah dihapus (harus 404) ===
+{"message":"Item 9eb9af2c-c5e2-4ee0-b444-a60e1d4a2647 tidak ditemukan"}
+HTTP 404  [PASS]
+
+========================================
+HASIL: 20 PASS, 0 FAIL
