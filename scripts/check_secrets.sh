@@ -17,3 +17,10 @@ if git ls-files | grep -E '(^|/)(\.env|credentials|\.aws/|.*\.pem|.*\.key)$'; th
   exit 1
 fi
 echo "OK: tidak ada file .env / .pem / credentials di repo."
+
+echo ">> Cari pola secret di seluruh riwayat commit"
+if git log -p --all -- . ':!scripts/check_secrets.sh' | grep -nIE "^\+.*($PATTERN)"; then
+  echo "PERINGATAN: secret pernah ter-commit di riwayat Git. Hapus dari riwayat sebelum submit." >&2
+  exit 1
+fi
+echo "OK: riwayat commit juga bersih."

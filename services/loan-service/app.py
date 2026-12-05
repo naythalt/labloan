@@ -21,6 +21,7 @@ Data disimpan di SQLite (file di Docker volume, default /data/loans.db).
 import json
 import logging
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -31,6 +32,7 @@ import uuid
 from datetime import date, datetime, timezone
 
 from flask import Flask, g, jsonify, request
+from werkzeug.exceptions import HTTPException
 
 SERVICE = "loan-service"
 DB_PATH = os.environ.get("DB_PATH", "/data/loans.db")
@@ -43,7 +45,16 @@ VALID_STATUS = {"BORROWED", "RETURNED"}
 COLUMNS = ["loanId", "itemId", "itemName", "borrowerName", "borrowerNim",
            "loanDate", "dueDate", "status", "createdAt", "updatedAt"]
 
+# Batas input (uji keamanan: input berbahaya/aneh ditolak dengan 4xx, bukan 5xx)
+MAX_BODY_BYTES = 16 * 1024                                  # body lebih besar -> 413
+MAX_NAME_LEN = 100
+ID_PATTERN = re.compile(r"[A-Za-z0-9-]{1,64}")           # itemId (UUID); cegah ../ atau ?x= ke item-service
+NIM_PATTERN = re.compile(r"[A-Za-z0-9/.-]{1,30}")        # contoh: 24/535820/TK/59467
+FORBIDDEN_CHARS = re.compile(r"[<>\x00-\x1f\x7f]")       # tag HTML / karakter kontrol
+DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}")
+
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = MAX_BODY_BYTES
 
 # ---------- logging (1 baris JSON per request, ke stdout -> `docker logs`) ----------
 
@@ -77,7 +88,24 @@ def _log_request(response):
         durationMs=duration_ms,
         remoteAddr=request.headers.get("X-Forwarded-For", request.remote_addr),
     )
+    # Header keamanan dasar
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@app.errorhandler(HTTPException)
+def _http_error(err):
+    # 404/405/413 dll. dibalas JSON singkat, bukan halaman HTML bawaan
+    return jsonify({"message": err.description}), err.code
+
+
+@app.errorhandler(Exception)
+def _unexpected_error(err):
+    # Detail error hanya masuk log, tidak dikirim ke klien
+    log_event("ERROR", "unhandled_error", error=repr(err))
+    return jsonify({"message": "Terjadi kesalahan di server"}), 500
 
 
 # ---------- database ----------
@@ -213,9 +241,21 @@ def validate(data):
     missing = [f for f in REQUIRED_FIELDS if not str(data.get(f) or "").strip()]
     if missing:
         raise ValueError(f"Field wajib belum diisi: {', '.join(missing)}")
+    for field in REQUIRED_FIELDS + ["status"]:
+        if field in data and not isinstance(data[field], str):
+            raise ValueError(f"{field} harus berupa teks")
+    if not ID_PATTERN.fullmatch(data["itemId"]):
+        raise ValueError("itemId hanya boleh huruf, angka, dan tanda minus (maks. 64)")
+    name = data["borrowerName"]
+    if len(name.strip()) > MAX_NAME_LEN or FORBIDDEN_CHARS.search(name):
+        raise ValueError(f"borrowerName maksimal {MAX_NAME_LEN} karakter, tanpa < > atau karakter kontrol")
+    if not NIM_PATTERN.fullmatch(data["borrowerNim"].strip()):
+        raise ValueError("borrowerNim hanya boleh huruf, angka, / . - (maks. 30)")
     for field in ("loanDate", "dueDate"):
         try:
-            date.fromisoformat(str(data[field]))
+            if not DATE_PATTERN.fullmatch(data[field]):
+                raise ValueError
+            date.fromisoformat(data[field])
         except ValueError:
             raise ValueError(f"{field} harus berformat YYYY-MM-DD")
     if str(data["dueDate"]) < str(data["loanDate"]):
