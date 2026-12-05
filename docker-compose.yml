@@ -1,6 +1,6 @@
 # Untuk menjalankan LabLoan di laptop / Cloud9 dengan satu perintah:
 #   docker compose up -d --build
-# Di AWS kita memakai image dari ECR lewat scripts/run_containers.sh
+# Di AWS kita memakai image dari ECR lewat scripts/run_container.sh
 # (hasilnya sama: 2 container, 1 network, 2 volume).
 services:
   item-service:
@@ -9,7 +9,7 @@ services:
     container_name: item-service
     restart: unless-stopped
     ports:
-      - "8081:8081"
+      - "127.0.0.1:8081:8081"   # hanya localhost, tidak terbuka ke internet
     volumes:
       - item-data:/data
 

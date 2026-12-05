@@ -42,8 +42,10 @@ done
 
 echo ">> 4. Jalankan container (restart otomatis kalau crash)"
 docker rm -f item-service loan-service >/dev/null 2>&1 || true
+# item-service hanya dibuka di 127.0.0.1 (localhost EC2), jadi TIDAK bisa diakses dari internet.
+# loan-service memanggilnya lewat network internal labloan-net (http://item-service:8081).
 docker run -d --name item-service --network "$NETWORK" --restart unless-stopped \
-  -p 8081:8081 -v item-data:/data "$ITEM_IMAGE" >/dev/null
+  -p 127.0.0.1:8081:8081 -v item-data:/data "$ITEM_IMAGE" >/dev/null
 docker run -d --name loan-service --network "$NETWORK" --restart unless-stopped \
   -e ITEM_SERVICE_URL=http://item-service:8081 \
   -p 8080:8080 -v loan-data:/data "$LOAN_IMAGE" >/dev/null

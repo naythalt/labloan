@@ -3,10 +3,13 @@
 Proyek individu Cloud Computing - **Track B: Containers (EC2 + Docker + ECR)**
 Nayla Thalita - 24/535820/TK/59467
 
+Video demo (3-5 menit): _link menyusul_
+
 LabLoan adalah REST API untuk mengelola katalog alat laboratorium dan mencatat peminjamannya.
 Aplikasi terdiri dari **dua microservice** yang masing-masing dikemas sebagai Docker image,
 disimpan di **Amazon ECR**, dan dijalankan sebagai container di **satu instance Amazon EC2**
-(instance milik environment Cloud9) di AWS Academy Learner Lab, region `us-east-1`.
+(instance milik environment Cloud9) di AWS Academy (Lab Project - Microservices and CI/CD Pipeline Builder),
+region `us-east-1`.
 
 ## 1. Arsitektur (as-built)
 
@@ -14,8 +17,9 @@ disimpan di **Amazon ECR**, dan dijalankan sebagai container di **satu instance 
 
 Alur request:
 
-1. Pengguna memanggil API dari laptop lewat IP publik EC2: port `8080` (loan-service) dan `8081` (item-service).
-   Security group hanya membuka kedua port itu untuk IP pengguna (`/32`).
+1. Pengguna memanggil API dari laptop lewat IP publik EC2 port `8080` (loan-service).
+   Security group hanya membuka port itu untuk IP pengguna (`/32`). item-service (`8081`) **tidak** dibuka ke internet:
+   port-nya hanya di-publish ke `127.0.0.1` di EC2 dan tidak ada rule 8081 di security group.
 2. Saat peminjaman baru dibuat (`POST /loans`), **loan-service memanggil item-service**
    (`GET http://item-service:8081/items/{itemId}`) lewat Docker network `labloan-net` untuk memastikan
    alat ada, kondisinya `GOOD`, dan stoknya masih cukup.
@@ -31,7 +35,7 @@ Alur request:
 | --- | --- | --- |
 | Amazon EC2 (lewat Cloud9) | environment `labloan-dev`, t3.small, Amazon Linux | Host Docker untuk kedua container |
 | Amazon ECR | repo private `loan-service` (tag `v1`, `v2`) dan `item-service` (tag `v1`) | Menyimpan image Docker, scan on push aktif |
-| VPC + Security group | default VPC, SG instance Cloud9 | Inbound TCP 8080 dan 8081 hanya dari IP pribadi |
+| VPC + Security group | default VPC, SG instance Cloud9 | Inbound hanya TCP 8080 dari IP pribadi (`/32`); 8081 tertutup |
 | IAM | role `voclabs` (kredensial sementara Cloud9) | Izin push/pull ECR, tanpa access key di kode |
 | Amazon CloudWatch | metrik bawaan EC2 | Pemantauan CPU dan network instance |
 
@@ -52,7 +56,7 @@ Alur request:
 | `item-service` | 8081 | `item-service:v1` | CRUD katalog alat lab |
 | `loan-service` | 8080 | `loan-service:v2` | CRUD peminjaman, memanggil item-service |
 
-### item-service (`http://<IP>:8081`)
+### item-service (`http://localhost:8081`, hanya dari dalam EC2)
 
 | Method | Path | Fungsi | Respons |
 | --- | --- | --- | --- |
@@ -89,7 +93,7 @@ Semua error dibalas dengan JSON `{"message": "..."}`.
 
 ```bash
 # tambah alat
-curl -X POST http://<IP>:8081/items -H 'Content-Type: application/json' \
+curl -X POST http://localhost:8081/items -H 'Content-Type: application/json' \
   -d '{"name":"Osiloskop Rigol DS1054Z","inventoryCode":"OSC-01","location":"Lab Elektronika Dasar","totalQuantity":2}'
 
 # pinjam alat (pakai itemId dari respons di atas)
@@ -102,12 +106,19 @@ curl -X PUT http://<IP>:8080/loans/<loanId> -H 'Content-Type: application/json' 
 
 ## 3. Keamanan
 
-- **Security group**: inbound hanya TCP 8080 dan 8081 dari IP pribadi (`My IP`, `/32`). Tidak ada `0.0.0.0/0` untuk port aplikasi.
+- **Security group**: inbound hanya TCP 8080 dari IP pribadi (`My IP`, `/32`). Tidak ada `0.0.0.0/0` untuk port aplikasi.
+- **item-service tidak terbuka ke internet**: container di-publish ke `127.0.0.1:8081` saja dan tidak ada rule 8081
+  di security group. loan-service memanggilnya lewat network Docker internal `labloan-net`.
 - **IAM**: push/pull ECR memakai kredensial sementara role `voclabs` yang disediakan Cloud9. Tidak ada access key di kode,
   di image, atau di Git. `.gitignore` menolak `.env` dan `.aws/`. Cek dengan `./scripts/check_secrets.sh`.
 - **Container**: berjalan sebagai user biasa (`uid 10001`), bukan root. ECR **scan on push** aktif untuk mendeteksi celah keamanan di image.
 - **ECR private**: image tidak bisa ditarik publik.
-- **Validasi input** di kedua service (field wajib, format tanggal, enum status/kondisi, angka stok).
+- **Validasi input** di kedua service: field wajib, tipe data (harus teks/angka), panjang maksimal, pola
+  `inventoryCode`/`itemId`/NIM, karakter `< >` dan karakter kontrol ditolak, format tanggal `YYYY-MM-DD`,
+  enum status/kondisi, stok 0-10000. Query SQL memakai parameter (`?`), bukan gabungan string, sehingga aman dari SQL injection.
+- **Batas ukuran body** 16 KB (lebih besar dibalas `413`). Error dibalas JSON singkat; detail error hanya masuk log, tidak dikirim ke klien.
+- **Header keamanan** di setiap respons: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store`.
+- **Uji keamanan otomatis**: `tests/test_security.sh` (lihat bagian Pengujian).
 
 ## 4. Observability
 
@@ -122,9 +133,12 @@ curl -X PUT http://<IP>:8080/loans/<loanId> -H 'Content-Type: application/json' 
 
 | Skrip | Dijalankan di | Yang diuji |
 | --- | --- | --- |
-| `tests/test_api.sh [loan_url] [item_url]` | laptop atau Cloud9 | 20 cek: CRUD item, CRUD loan, integrasi (stok habis 409, itemId salah 400), validasi 400, hapus 204/404 |
+| `tests/test_api.sh [loan_url] [item_url]` | Cloud9 | 20 cek: CRUD item, CRUD loan, integrasi (stok habis 409, itemId salah 400), validasi 400, hapus 204/404 |
 | `tests/test_persistence.sh` | Cloud9 | Buat data, hapus kedua container, jalankan ulang dari ECR, data masih ada |
 | `tests/test_persistence.sh create` lalu `check` | Cloud9 | Data tetap ada setelah End Lab lalu Start Lab (EC2 berhenti dan menyala lagi) |
+| `tests/test_security.sh local` | Cloud9 | Keamanan: item-service hanya di `127.0.0.1`, security group hanya 8080 dari `/32`, 15 cek input berbahaya (SQL injection, `<script>`, path traversal, tipe salah, JSON rusak, body 20 KB, method salah) harus 4xx bukan 5xx, scan kredensial di file dan riwayat Git |
+| `tests/test_security.sh public <IP>` | laptop | Dari IP yang diizinkan: 8080 bisa diakses, 8081 tidak tersambung |
+| `tests/test_security.sh other-ip` | Cloud9 | Dari IP lain (IP publik Cloud9 sendiri, bukan My IP): 8080 dan 8081 ditolak security group |
 | `tests/test_failure.sh` | Cloud9 | Skenario 1: item-service mati -> loan-service membalas 503 dan tetap melayani GET, lalu pulih. Skenario 2: proses loan-service crash -> Docker me-restart otomatis, data utuh |
 
 Semua skrip mencetak `[PASS]`/`[FAIL]` dan ringkasan di akhir. Output dan screenshot ada di folder [`evidence/`](evidence/).
@@ -140,10 +154,13 @@ git clone https://github.com/naythalt/labloan.git && cd labloan
 ./scripts/run_container.sh v2 v1                # pull dari ECR + jalankan kedua container
 ```
 
-Lalu buka port 8080 dan 8081 di security group untuk `My IP`, dan uji dari laptop:
+Lalu buka port 8080 (hanya 8080) di security group untuk `My IP`, dan uji:
 
 ```bash
-./tests/test_api.sh http://<IP-publik>:8080 http://<IP-publik>:8081
+./tests/test_api.sh                                # di Cloud9
+./tests/test_security.sh local                     # di Cloud9
+./tests/test_security.sh other-ip                  # di Cloud9
+./tests/test_security.sh public <IP-publik>        # di laptop
 ```
 
 Menjalankan di komputer sendiri (tanpa AWS): `docker compose up -d --build`, lalu `./tests/test_api.sh`.
@@ -154,7 +171,7 @@ Setelah nilai keluar:
 
 1. Di Cloud9: `./scripts/cleanup.sh` (menghapus container, network, volume, dan kedua repo ECR).
 2. Hapus environment Cloud9 `labloan-dev` dari console Cloud9 (instance EC2 ikut terhapus).
-3. Hapus inbound rule 8080/8081 kalau security group masih ada.
+3. Hapus inbound rule 8080 kalau security group masih ada.
 4. Klik **End Lab**.
 
 Resource bawaan lab (`MonolithicAppServer`, `MicroservicesIDE`, `ECSTasksEnforcer`) tidak disentuh.
@@ -176,6 +193,7 @@ Selama masa penilaian, cukup klik **End Lab** setiap selesai kerja: instance EC2
 ├── tests/
 │   ├── test_api.sh          # uji API + integrasi
 │   ├── test_persistence.sh  # uji data tetap ada setelah restart
+│   ├── test_security.sh     # uji keamanan (port, security group, input berbahaya, secret)
 │   └── test_failure.sh      # skenario failure & recovery
 ├── docker-compose.yml       # menjalankan kedua service secara lokal
 ├── docs/
@@ -190,4 +208,4 @@ Selama masa penilaian, cukup klik **End Lab** setiap selesai kerja: instance EC2
 | Versi | Minggu | Perubahan |
 | --- | --- | --- |
 | `loan-service:v1` | 12 | CRUD peminjaman, SQLite di volume, deploy ke EC2 dari ECR |
-| `item-service:v1`, `loan-service:v2` | 14 | Service kedua (katalog alat), integrasi cek stok, `GET /loans`, log JSON, healthcheck, user non-root, scan ECR, tes persistensi dan failure/recovery |
+| `item-service:v1`, `loan-service:v2` | 14 | Service kedua (katalog alat), integrasi cek stok, `GET /loans`, log JSON, healthcheck, user non-root, scan ECR, tes persistensi dan failure/recovery, validasi input lebih ketat, item-service tidak dibuka ke internet, uji keamanan |

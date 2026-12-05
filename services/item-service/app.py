@@ -16,6 +16,7 @@ loan-service memanggil GET /items/<item_id> sebelum mencatat peminjaman.
 import json
 import logging
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -23,6 +24,7 @@ import uuid
 from datetime import datetime, timezone
 
 from flask import Flask, g, jsonify, request
+from werkzeug.exceptions import HTTPException
 
 SERVICE = "item-service"
 DB_PATH = os.environ.get("DB_PATH", "/data/items.db")
@@ -30,7 +32,15 @@ REQUIRED_FIELDS = ["name", "inventoryCode", "location", "totalQuantity"]
 UPDATABLE_FIELDS = REQUIRED_FIELDS + ["condition"]
 VALID_CONDITION = {"GOOD", "NEEDS_REPAIR", "BROKEN"}
 
+# Batas input (uji keamanan: input berbahaya/aneh ditolak dengan 4xx, bukan 5xx)
+MAX_BODY_BYTES = 16 * 1024          # body lebih besar -> 413
+MAX_TEXT_LEN = 100                  # name, location
+MAX_QUANTITY = 10000
+CODE_PATTERN = re.compile(r"[A-Za-z0-9._-]{1,40}")      # inventoryCode
+FORBIDDEN_CHARS = re.compile(r"[<>\x00-\x1f\x7f]")      # tag HTML / karakter kontrol
+
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = MAX_BODY_BYTES
 
 # ---------- logging (1 baris JSON per request, ke stdout -> `docker logs`) ----------
 
@@ -64,7 +74,24 @@ def _log_request(response):
         durationMs=duration_ms,
         remoteAddr=request.headers.get("X-Forwarded-For", request.remote_addr),
     )
+    # Header keamanan dasar
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@app.errorhandler(HTTPException)
+def _http_error(err):
+    # 404/405/413 dll. dibalas JSON singkat, bukan halaman HTML bawaan
+    return jsonify({"message": err.description}), err.code
+
+
+@app.errorhandler(Exception)
+def _unexpected_error(err):
+    # Detail error hanya masuk log, tidak dikirim ke klien
+    log_event("ERROR", "unhandled_error", error=repr(err))
+    return jsonify({"message": "Terjadi kesalahan di server"}), 500
 
 
 # ---------- database ----------
@@ -121,13 +148,26 @@ def not_found(item_id):
     return jsonify({"message": f"Item {item_id} tidak ditemukan"}), 404
 
 
+def check_text(field, value, max_len=MAX_TEXT_LEN):
+    if not isinstance(value, str):
+        raise ValueError(f"{field} harus berupa teks")
+    if len(value.strip()) > max_len:
+        raise ValueError(f"{field} maksimal {max_len} karakter")
+    if FORBIDDEN_CHARS.search(value):
+        raise ValueError(f"{field} mengandung karakter yang tidak diizinkan (< > atau karakter kontrol)")
+
+
 def validate(data):
     missing = [f for f in REQUIRED_FIELDS if not str(data.get(f, "")).strip()]
     if missing:
         raise ValueError(f"Field wajib belum diisi: {', '.join(missing)}")
+    check_text("name", data["name"])
+    check_text("location", data["location"])
+    if not isinstance(data["inventoryCode"], str) or not CODE_PATTERN.fullmatch(data["inventoryCode"].strip()):
+        raise ValueError("inventoryCode hanya boleh huruf, angka, titik, minus, garis bawah (maks. 40)")
     qty = data["totalQuantity"]
-    if isinstance(qty, bool) or not isinstance(qty, int) or qty < 0:
-        raise ValueError("totalQuantity harus bilangan bulat >= 0")
+    if isinstance(qty, bool) or not isinstance(qty, int) or not 0 <= qty <= MAX_QUANTITY:
+        raise ValueError(f"totalQuantity harus bilangan bulat 0 sampai {MAX_QUANTITY}")
     if data.get("condition", "GOOD") not in VALID_CONDITION:
         raise ValueError(f"condition harus salah satu dari: {', '.join(sorted(VALID_CONDITION))}")
 

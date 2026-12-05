@@ -28,18 +28,18 @@ ax.text(70, 80, "LabLoan - Arsitektur As-Built (Week 14), Track B: EC2 + Docker 
         ha="center", va="top", fontsize=13, fontweight="bold")
 
 # Pengguna
-box(2, 34, 22, 16, "Pengguna (laptop)", ["browser / curl / Git Bash", "tests/test_api.sh"])
+box(2, 34, 22, 16, "Pengguna (laptop)", ["browser / curl / UCRT64", "test_security.sh public"])
 
 # AWS cloud
-box(30, 4, 108, 70, "AWS Academy Learner Lab - region us-east-1", dashed=True)
+box(30, 4, 108, 70, "AWS Academy Lab Project - region us-east-1", dashed=True)
 box(33, 6, 70, 64, "Default VPC - public subnet", dashed=True, bold=False, fs=9)
-box(36, 8, 64, 58, "Security group instance Cloud9", ["Inbound: TCP 8080 & 8081 hanya dari My IP (/32)"],
+box(36, 8, 64, 58, "Security group instance Cloud9", ["Inbound: hanya TCP 8080 dari My IP (/32), 8081 tertutup"],
     dashed=True, bold=False, fs=9)
 box(39, 11, 58, 46, "Amazon EC2 (Cloud9 env labloan-dev, t3.small, Amazon Linux)", fs=9.5)
 box(42, 14, 52, 37, "Docker Engine - network bridge labloan-net", bold=False, fs=9)
 
 box(44, 29, 19, 13, "loan-service", ["Flask + Gunicorn", "port 8080, image v2", "user non-root"])
-box(73, 29, 19, 13, "item-service", ["Flask + Gunicorn", "port 8081, image v1", "user non-root"])
+box(73, 29, 19, 13, "item-service", ["Flask + Gunicorn", "127.0.0.1:8081, image v1", "tidak dibuka ke internet"])
 arrow(63.4, 33, 72.6, 33)
 ax.text(68, 37.5, "HTTP GET\n/items/{id}\ncek alat\n& stok", ha="center", va="center", fontsize=7.4)
 
@@ -51,9 +51,9 @@ arrow(82.5, 29, 82.5, 25.4)
 # User -> containers (lewat security group)
 arrow(24.2, 38, 43.6, 38)
 ax.text(28.4, 39.6, "HTTP :8080", ha="center", fontsize=7.6)
-ax.plot([24.2, 86], [46, 46], color="black", lw=1.1)
-arrow(86, 46, 86, 42.4)
-ax.text(28.4, 47.6, "HTTP :8081", ha="center", fontsize=7.6)
+ax.plot([24.2, 35.4], [46, 46], color="black", lw=1.1, ls=":")
+ax.text(29.8, 47.6, ":8081 ditolak", ha="center", fontsize=7.6)
+ax.text(35.6, 46, "X", ha="center", va="center", fontsize=10, fontweight="bold")
 
 # ECR, IAM, CloudWatch
 box(108, 46, 27, 22, "Amazon ECR (private)", ["repo loan-service", "  tag v1, v2", "repo item-service", "  tag v1", "scan on push: aktif"])
