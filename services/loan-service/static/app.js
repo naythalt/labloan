@@ -25,18 +25,36 @@ function cell(row, value) {
   return td;
 }
 
+function badgeCell(row, text, kind) {
+  const td = cell(row, "");
+  const span = document.createElement("span");
+  span.className = "badge " + kind;
+  span.textContent = text;
+  td.appendChild(span);
+  return td;
+}
+
+function emptyRow(tbody, text, cols) {
+  const td = cell(tbody.insertRow(), text);
+  td.colSpan = cols;
+  td.className = "empty";
+}
+
 function showMessage(text, isError) {
   const el = $("message");
   el.textContent = text;
-  el.style.color = isError ? "#a00" : "#060";
+  el.className = isError ? "bad" : "ok";
 }
 
 async function loadHealth() {
   try {
     const h = await api("GET", "/health");
-    $("health").textContent = "loan-service " + h.status + ", item-service " + h.dependencies["item-service"];
+    const allOk = h.status === "ok" && h.dependencies["item-service"] === "ok";
+    $("health").textContent = allOk ? "Semua layanan normal" : "item-service " + h.dependencies["item-service"];
+    $("health").className = "pill " + (allOk ? "ok" : "bad");
   } catch (err) {
-    $("health").textContent = "tidak bisa dihubungi";
+    $("health").textContent = "Layanan tidak bisa dihubungi";
+    $("health").className = "pill bad";
   }
 }
 
@@ -48,23 +66,30 @@ async function loadItems() {
   try {
     const [catalog, active] = await Promise.all([api("GET", "/catalog"), api("GET", "/loans?status=BORROWED")]);
     items = catalog;
+    let totalAvailable = 0;
     for (const item of items) {
       const borrowed = active.filter((l) => l.itemId === item.itemId).length;
-      const available = Math.max(item.totalQuantity - borrowed, 0);
+      // Alat yang rusak / perlu perbaikan tidak bisa dipinjam, jadi tersedia = 0
+      const available = item.condition === "GOOD" ? Math.max(item.totalQuantity - borrowed, 0) : 0;
+      totalAvailable += available;
       const row = tbody.insertRow();
-      [item.name, item.inventoryCode, item.location, item.condition, item.totalQuantity, available]
-        .forEach((v) => cell(row, v));
+      [item.name, item.inventoryCode, item.location].forEach((v) => cell(row, v));
+      const kind = { GOOD: "ok", NEEDS_REPAIR: "warn", BROKEN: "bad" }[item.condition] || "warn";
+      badgeCell(row, item.condition, kind);
+      cell(row, item.totalQuantity);
+      badgeCell(row, String(available), available > 0 ? "ok" : "bad");
       const opt = document.createElement("option");
       opt.value = item.itemId;
       opt.textContent = item.name + " (" + item.inventoryCode + ") - tersedia " + available;
       opt.disabled = available === 0 || item.condition !== "GOOD";
       select.appendChild(opt);
     }
-    if (items.length === 0) {
-      cell(tbody.insertRow(), "Belum ada alat.").colSpan = 6;
-    }
+    if (items.length === 0) emptyRow(tbody, "Belum ada alat.", 6);
+    $("stat-items").textContent = items.length;
+    $("stat-available").textContent = totalAvailable;
+    $("stat-borrowed").textContent = active.length;
   } catch (err) {
-    cell(tbody.insertRow(), "Katalog tidak bisa dimuat: " + err.message).colSpan = 6;
+    emptyRow(tbody, "Katalog tidak bisa dimuat: " + err.message, 6);
   }
 }
 
@@ -76,8 +101,9 @@ async function loadLoans() {
     const loans = await api("GET", "/loans" + (status ? "?status=" + encodeURIComponent(status) : ""));
     for (const loan of loans) {
       const row = tbody.insertRow();
-      [loan.itemName, loan.borrowerName, loan.borrowerNim, loan.loanDate, loan.dueDate, loan.status]
+      [loan.itemName, loan.borrowerName, loan.borrowerNim, loan.loanDate, loan.dueDate]
         .forEach((v) => cell(row, v));
+      badgeCell(row, loan.status === "BORROWED" ? "Dipinjam" : "Dikembalikan", loan.status === "BORROWED" ? "warn" : "ok");
       const actions = cell(row, "");
       if (loan.status === "BORROWED") {
         const btn = document.createElement("button");
@@ -86,11 +112,9 @@ async function loadLoans() {
         actions.appendChild(btn);
       }
     }
-    if (loans.length === 0) {
-      cell(tbody.insertRow(), "Belum ada peminjaman.").colSpan = 7;
-    }
+    if (loans.length === 0) emptyRow(tbody, "Belum ada peminjaman.", 7);
   } catch (err) {
-    cell(tbody.insertRow(), "Data peminjaman tidak bisa dimuat: " + err.message).colSpan = 7;
+    emptyRow(tbody, "Data peminjaman tidak bisa dimuat: " + err.message, 7);
   }
 }
 
