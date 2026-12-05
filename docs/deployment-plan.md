@@ -248,11 +248,10 @@ git pull
 ./tests/test_security.sh local | tee evidence/test-security-local-v3.txt
 ```
 
-Kedua tes harus `0 FAIL`. Kalau katalog di halaman web masih kosong, tambah 1-2 alat dulu:
+Kedua tes harus `0 FAIL`. Untuk mengisi katalog dengan beberapa alat contoh (misalnya sebelum rekam video):
 
 ```bash
-curl -X POST http://localhost:8081/items -H 'Content-Type: application/json' \
-  -d '{"name":"Osiloskop Rigol DS1054Z","inventoryCode":"OSC-001","location":"Lab Elektronika Dasar","totalQuantity":2}'
+./scripts/seed_items.sh
 ```
 
 Lalu di laptop buka `http://<Public-IP>:8080/` di browser, coba pinjam 1 alat lalu klik **Kembalikan**.

@@ -196,6 +196,7 @@ Selama masa penilaian, cukup klik **End Lab** setiap selesai kerja: instance EC2
 │   ├── run_container.sh     # pull dari ECR + jalankan kedua container
 │   ├── collect_logs.sh      # simpan docker logs sebagai bukti
 │   ├── check_secrets.sh     # pastikan tidak ada kredensial di Git
+│   ├── seed_items.sh        # isi katalog dengan alat contoh (demo)
 │   └── cleanup.sh           # hapus resource setelah selesai
 ├── tests/
 │   ├── test_api.sh          # uji API + integrasi
