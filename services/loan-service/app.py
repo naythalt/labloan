@@ -8,6 +8,8 @@ Endpoint CRUD:
     PUT    /loans/<loan_id>  -> ubah data (mis. status RETURNED)
     DELETE /loans/<loan_id>  -> hapus catatan
     GET    /health           -> cek service hidup + status koneksi ke item-service
+    GET    /catalog          -> daftar alat dari item-service (read-only, untuk halaman web)
+    GET    /                 -> halaman web sederhana (static/index.html)
 
 Integrasi: sebelum peminjaman dicatat, loan-service memanggil
 GET {ITEM_SERVICE_URL}/items/<itemId> untuk memastikan alat ada, kondisinya GOOD,
@@ -92,6 +94,8 @@ def _log_request(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Cache-Control"] = "no-store"
+    # Halaman web hanya boleh memuat script/style dari server ini sendiri
+    response.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
     return response
 
 
@@ -300,6 +304,23 @@ def health():
         "status": "ok",
         "dependencies": {"item-service": item_service_status()},
     })
+
+
+@app.get("/")
+def index():
+    return app.send_static_file("index.html")
+
+
+@app.get("/catalog")
+def catalog():
+    """Daftar alat dari item-service, supaya halaman web tidak perlu akses port 8081."""
+    try:
+        with urllib.request.urlopen(f"{ITEM_SERVICE_URL}/items", timeout=ITEM_SERVICE_TIMEOUT) as resp:
+            items = json.loads(resp.read())
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as err:
+        log_event("ERROR", "item_service_unreachable", url=f"{ITEM_SERVICE_URL}/items", error=str(err))
+        return unavailable("item-service tidak bisa dihubungi")
+    return jsonify(items), 200
 
 
 @app.get("/loans")

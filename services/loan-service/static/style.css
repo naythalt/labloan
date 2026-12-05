@@ -1,0 +1,15 @@
+body { font-family: Arial, Helvetica, sans-serif; margin: 0 auto; max-width: 1000px; padding: 16px; color: #222; }
+header { border-bottom: 1px solid #999; margin-bottom: 16px; }
+h1 { margin: 0 0 4px 0; }
+h2 { font-size: 1.15em; margin-top: 28px; }
+.note { font-size: 0.9em; color: #555; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92em; }
+th, td { border: 1px solid #bbb; padding: 6px 8px; text-align: left; }
+th { background: #eee; }
+form { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; align-items: end; }
+label { display: flex; flex-direction: column; font-size: 0.9em; gap: 4px; }
+input, select, button { font-size: 1em; padding: 5px; }
+button { cursor: pointer; }
+#message { min-height: 1.2em; }
+footer { margin-top: 32px; border-top: 1px solid #999; padding-top: 8px; font-size: 0.85em; color: #555; }
+section > label { display: inline-flex; margin-bottom: 8px; }
