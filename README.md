@@ -3,7 +3,7 @@
 Proyek individu Cloud Computing - **Track B: Containers (EC2 + Docker + ECR)**
 Nayla Thalita - 24/535820/TK/59467
 
-Video demo (3-5 menit): _link menyusul_
+Video demo (3-5 menit): https://drive.google.com/file/d/1z7OyZZEuxmQRlsz0gftM9JEGyU8o7nmM/view?usp=sharing
 
 LabLoan adalah REST API untuk mengelola katalog alat laboratorium dan mencatat peminjamannya.
 Aplikasi terdiri dari **dua microservice** yang masing-masing dikemas sebagai Docker image,
